@@ -4,7 +4,30 @@ import glob
 from typing import List, Tuple, Optional, Generator
 
 
+
 class FileHandler:
+    @staticmethod
+    def merge_files(file1_path: str, file2_path: str, output_path: str) -> None:
+        """Merge two CSV files into a new file. Headers must match."""
+        # Read headers
+        headers1 = FileHandler.read_csv_headers(file1_path)
+        headers2 = FileHandler.read_csv_headers(file2_path)
+        
+        if headers1 != headers2:
+            raise ValueError(f"Headers do not match.\nFile 1: {headers1}\nFile 2: {headers2}")
+            
+        with open(output_path, 'w', newline='', encoding='utf-8') as out_file:
+            writer = csv.writer(out_file)
+            writer.writerow(headers1)
+            
+            # Write rows from first file
+            for row in FileHandler.read_csv_rows(file1_path, skip_header=True):
+                writer.writerow(row)
+                
+            # Write rows from second file
+            for row in FileHandler.read_csv_rows(file2_path, skip_header=True):
+                writer.writerow(row)
+
     @staticmethod
     def find_csv_files() -> List[str]:
         return glob.glob("invoices/*.csv")

@@ -1,4 +1,5 @@
 from typing import List, Optional, Tuple
+import os
 from .file_handler import FileHandler
 from .csv_utils import ColumnSelector
 
@@ -104,6 +105,42 @@ class FileSelectionUI:
                 else:
                     print("File not found. Please enter a valid file number, filename, or 'back'.")
 
+    @staticmethod
+    def select_second_file(current_file: str) -> Optional[str]:
+        """Select a second CSV file to merge with the current one."""
+        all_files = FileHandler.find_csv_files()
+        # Filter out the current file
+        current_abs = os.path.abspath(current_file)
+        available_files = [f for f in all_files if os.path.abspath(f) != current_abs]
+        
+        if not available_files:
+            print("No other CSV files found to merge with.")
+            return None
+            
+        print("\nSelect file to merge with:")
+        for i, file in enumerate(available_files, 1):
+            print(f"{i}. {os.path.basename(file)}")
+            
+        while True:
+            choice = input("\nEnter file number, filename, or 'back': ").strip().lower()
+            
+            if choice == 'back':
+                return None
+                
+            try:
+                file_num = int(choice)
+                if 1 <= file_num <= len(available_files):
+                    return available_files[file_num - 1]
+                else:
+                    print(f"Invalid number. Please enter 1-{len(available_files)}")
+            except ValueError:
+                if choice in [os.path.basename(f).lower() for f in available_files]:
+                    for file in available_files:
+                        if os.path.basename(file).lower() == choice:
+                            return file
+                else:
+                    print("Invalid input.")
+
 
 class ColumnSelectionUI:
     @staticmethod
@@ -180,8 +217,9 @@ class MenuUI:
         print("8. Manage Log Files")
         print("9. Back to File Selection")
         print("10. Exit")
+        print("11. Merge with another file")
         
-        return input("Enter your choice (1-10): ").strip()
+        return input("Enter your choice (1-11): ").strip()
     
     @staticmethod
     def show_file_selection_menu() -> str:

@@ -1,5 +1,5 @@
 import os
-from modules.file_handler import FileHandler
+from modules.file_handler import FileHandler, FileNameGenerator
 from modules.csv_utils import InteractiveLoader
 from modules.ui_handler import FileSelectionUI, MenuUI, DisplayFormatter
 from modules.data_filter import DataFilter, LastRowsFilter
@@ -116,8 +116,10 @@ class CSVProcessor:
             elif choice == '10':
                 print("Goodbye!")
                 exit()
+            elif choice == '11':
+                self._merge_files()
             else:
-                print("Invalid choice. Please enter 1, 2, 3, 4, 5, 6, 7, 8, 9, or 10.")
+                print("Invalid choice. Please enter 1-11.")
             
             return True
             
@@ -187,6 +189,42 @@ class CSVProcessor:
             log_manager.manage_logs_interactive()
         except Exception as e:
             print(f"Error managing log files: {e}")
+
+    def _merge_files(self):
+        """Merge current file with another CSV file."""
+        try:
+            # Select second file
+            second_file = FileSelectionUI.select_second_file(self.current_file_path)
+            
+            if not second_file:
+                return
+                
+            print(f"\nMerging {os.path.basename(self.current_file_path)}")
+            print(f"with {os.path.basename(second_file)}")
+            
+            # Generate output filename
+            base_name = FileNameGenerator.get_base_name(self.current_file_path)
+            output_file = FileNameGenerator.generate_timestamped_filename(base_name, "merged")
+            dir_path = os.path.dirname(self.current_file_path)
+            output_path = os.path.join(dir_path, output_file)
+            
+            print("Processing...")
+            try:
+                FileHandler.merge_files(self.current_file_path, second_file, output_path)
+                print(f"✓ Files merged successfully!")
+                print(f"Created: {output_path}")
+                
+                # Ask if user wants to switch to the new file
+                from modules.ui_handler import UserInputHandler
+                if UserInputHandler.get_yes_no_input("Do you want to switch to the merged file?"):
+                    self.current_file_path = output_path
+                    self._load_data()
+                        
+            except ValueError as ve:
+                print(f"✗ Merge failed: {ve}")
+                
+        except Exception as e:
+            print(f"Error during merge: {e}")
 
 
 def main():
