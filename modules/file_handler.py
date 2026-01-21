@@ -29,8 +29,31 @@ class FileHandler:
                 writer.writerow(row)
 
     @staticmethod
-    def find_csv_files() -> List[str]:
-        return glob.glob("invoices/*.csv")
+    def merge_multiple_files(file_paths: List[str], output_path: str) -> None:
+        """Merge a list of CSV files into a new file. Headers must match."""
+        if not file_paths:
+            return
+
+        # Read headers from the first file
+        base_headers = FileHandler.read_csv_headers(file_paths[0])
+        
+        with open(output_path, 'w', newline='', encoding='utf-8') as out_file:
+            writer = csv.writer(out_file)
+            writer.writerow(base_headers)
+            
+            for file_path in file_paths:
+                # verify headers
+                current_headers = FileHandler.read_csv_headers(file_path)
+                if current_headers != base_headers:
+                     raise ValueError(f"Headers mismatch in file {os.path.basename(file_path)}.\nExpected: {base_headers}\nFound: {current_headers}")
+                
+                # Write rows
+                for row in FileHandler.read_csv_rows(file_path, skip_header=True):
+                    writer.writerow(row)
+
+    @staticmethod
+    def find_csv_files(directory: str = ".") -> List[str]:
+        return glob.glob(os.path.join(directory, "*.csv"))
     
     @staticmethod
     def file_exists(file_path: str) -> bool:

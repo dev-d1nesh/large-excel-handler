@@ -1,4 +1,5 @@
 import os
+import argparse
 from modules.file_handler import FileHandler, FileNameGenerator
 from modules.csv_utils import InteractiveLoader
 from modules.ui_handler import FileSelectionUI, MenuUI, DisplayFormatter
@@ -10,7 +11,9 @@ from modules.search_engine import SearchEngine
 
 
 class CSVProcessor:
-    def __init__(self):
+
+    def __init__(self, directory: str = "."):
+        self.data_directory = directory
         self.current_file_path = None
         self.headers = None
         self.rows = None
@@ -45,7 +48,41 @@ class CSVProcessor:
     
     def _select_file(self):
         """Select a CSV file to work with."""
-        return FileSelectionUI.select_csv_file()
+        selection = FileSelectionUI.select_csv_file(self.data_directory)
+        
+        if selection and selection.startswith('__MERGE_ALL__'):
+            # Extract directory if present
+            parts = selection.split(':', 1)
+            if len(parts) > 1:
+                self.data_directory = parts[1]
+            return self._handle_merge_all_files()
+        
+        if selection:
+            file_dir = os.path.dirname(selection)
+            if file_dir and file_dir != self.data_directory:
+                 self.data_directory = file_dir
+
+        return selection
+
+    def _handle_merge_all_files(self):
+        """Merge all files in the directory and select the result."""
+        all_files = FileHandler.find_csv_files(self.data_directory)
+
+        
+        print(f"Merging {len(all_files)} files...")
+        
+        # Output file
+        output_file = FileNameGenerator.generate_timestamped_filename("combined_dataset", "merged")
+        output_path = os.path.join(self.data_directory, output_file)
+        
+        try:
+            FileHandler.merge_multiple_files(all_files, output_path)
+            print(f"✓ All files merged successfully!")
+            print(f"Created: {output_path}")
+            return output_path
+        except ValueError as e:
+            print(f"✗ Merge failed: {e}")
+            return None
     
     def _load_data(self):
         """Load CSV data with interactive progress display."""
@@ -194,7 +231,7 @@ class CSVProcessor:
         """Merge current file with another CSV file."""
         try:
             # Select second file
-            second_file = FileSelectionUI.select_second_file(self.current_file_path)
+            second_file = FileSelectionUI.select_second_file(self.current_file_path, self.data_directory)
             
             if not second_file:
                 return
@@ -229,7 +266,11 @@ class CSVProcessor:
 
 def main():
     """Entry point for the CSV processor application."""
-    processor = CSVProcessor()
+    parser = argparse.ArgumentParser(description="Process large CSV files.")
+    parser.add_argument("-d", "--directory", default=".", help="Directory containing CSV files (default: current directory)")
+    args = parser.parse_args()
+    
+    processor = CSVProcessor(args.directory)
     processor.run()
 
 

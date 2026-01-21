@@ -42,9 +42,10 @@ class UserInputHandler:
 
 
 class FileSelectionUI:
+
     @staticmethod
-    def select_csv_file() -> Optional[str]:
-        csv_files = FileHandler.find_csv_files()
+    def select_csv_file(directory: str = ".") -> Optional[str]:
+        csv_files = FileHandler.find_csv_files(directory)
         
         if not csv_files:
             return FileSelectionUI._handle_no_csv_files()
@@ -60,10 +61,14 @@ class FileSelectionUI:
             file_path = input("Enter the path to your CSV file (or 'back' to return): ").strip()
             if file_path.lower() == 'back':
                 return None
+            
+            if os.path.isdir(file_path):
+                return FileSelectionUI.select_csv_file(file_path)
+                
             if FileHandler.file_exists(file_path):
                 return file_path
             else:
-                print("File not found. Please enter a valid file path or 'back'.")
+                print("File not found. Please enter a valid file path, directory, or 'back'.")
     
     @staticmethod
     def _handle_single_csv_file(csv_file: str) -> Optional[str]:
@@ -80,6 +85,7 @@ class FileSelectionUI:
     @staticmethod
     def _handle_multiple_csv_files(csv_files: List[str]) -> Optional[str]:
         print("Multiple CSV files found:")
+        print("0. Merge all files (Load all)")
         for i, file in enumerate(csv_files, 1):
             print(f"{i}. {file}")
         
@@ -89,12 +95,19 @@ class FileSelectionUI:
             if choice == 'back':
                 return None
             
+            if choice == '0' or choice == 'merge all':
+                # Deduce directory from the files we have
+                directory = "."
+                if csv_files:
+                    directory = os.path.dirname(csv_files[0]) or "."
+                return f'__MERGE_ALL__:{directory}'
+            
             try:
                 file_num = int(choice)
                 if 1 <= file_num <= len(csv_files):
                     return csv_files[file_num - 1]
                 else:
-                    print(f"Invalid number. Please enter a number between 1 and {len(csv_files)}.")
+                    print(f"Invalid number. Please enter 0-{len(csv_files)}.")
             except ValueError:
                 if choice in [f.lower() for f in csv_files]:
                     for file in csv_files:
@@ -106,9 +119,9 @@ class FileSelectionUI:
                     print("File not found. Please enter a valid file number, filename, or 'back'.")
 
     @staticmethod
-    def select_second_file(current_file: str) -> Optional[str]:
+    def select_second_file(current_file: str, directory: str = ".") -> Optional[str]:
         """Select a second CSV file to merge with the current one."""
-        all_files = FileHandler.find_csv_files()
+        all_files = FileHandler.find_csv_files(directory)
         # Filter out the current file
         current_abs = os.path.abspath(current_file)
         available_files = [f for f in all_files if os.path.abspath(f) != current_abs]
